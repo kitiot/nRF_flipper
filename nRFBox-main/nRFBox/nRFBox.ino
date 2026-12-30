@@ -13,30 +13,33 @@ const int NUM_ITEMS = 12;
 const int MAX_ITEM_LENGTH = 32;
 
 const unsigned char* bitmap_icons[NUM_ITEMS] = {
-  bitmap_icon_scanner, bitmap_icon_analyzer, bitmap_icon_jammer, bitmap_icon_kill,
-  bitmap_icon_ble_jammer, bitmap_icon_spoofer, bitmap_icon_apple, bitmap_icon_ble,
-  bitmap_icon_wifi, bitmap_icon_wifi_jammer, bitmap_icon_about, 
-  bitmap_icon_setting
+  // Trang 1: 3 Jammer nRF24 + 3 Cong cu WiFi/BLE ESP32
+  bitmap_icon_ble_jammer, bitmap_icon_kill, bitmap_icon_jammer,
+  bitmap_icon_wifi_jammer, bitmap_icon_apple, bitmap_icon_spoofer,
+  // Trang 2: 3 Quet + Phan tich pho / Cai dat / Thong tin
+  bitmap_icon_wifi, bitmap_icon_ble, bitmap_icon_scanner,
+  bitmap_icon_analyzer, bitmap_icon_setting, bitmap_icon_about
 };
 
 char menu_items[NUM_ITEMS][MAX_ITEM_LENGTH] = {  
-  "QUET SONG 2.4G (Scanner)", "PHAN TICH PHO (Analyzer)", "PHA SONG WLAN (WLAN Jammer)", "PHA GIAO THUC (Proto Kill)", "PHA SONG BLE (BLE Jammer)",
-  "GIA LAP BLE (BLE Spoofer)", "SPAM APPLE (Sour Apple)", "QUET BLE (BLE Scan)", "QUET WIFI (WiFi Scan)", 
-  "NGAT KET NOI WIFI (Deauther)", "THONG TIN (About)", "CAI DAT (Setting)"
+  "PHA SONG BLE (BLE Jammer)", "PHA GIAO THUC (Proto Kill)", "PHA SONG WLAN (WLAN Jammer)",
+  "NGAT KET NOI WIFI (Deauther)", "SPAM APPLE (Sour Apple)", "GIA LAP BLE (BLE Spoofer)",
+  "QUET WIFI (WiFi Scan)", "QUET BLE (BLE Scan)", "QUET SONG 2.4G (Scanner)",
+  "PHAN TICH PHO (Analyzer)", "CAI DAT (Setting)", "THONG TIN (About)"
 };
 
 void (*menu_functions[NUM_ITEMS])() = {
-  Scanner::scannerSetup, Analyzer::analyzerSetup, Jammer::jammerSetup,
-  ProtoKill::blackoutSetup, BleJammer::blejammerSetup, Spoofer::spooferSetup,
-  SourApple::sourappleSetup, BleScan::blescanSetup, WifiScan::wifiscanSetup, Deauther::deautherSetup,
-  utils, Setting::settingSetup
+  BleJammer::blejammerSetup, ProtoKill::blackoutSetup, Jammer::jammerSetup,
+  Deauther::deautherSetup, SourApple::sourappleSetup, Spoofer::spooferSetup,
+  WifiScan::wifiscanSetup, BleScan::blescanSetup, Scanner::scannerSetup,
+  Analyzer::analyzerSetup, Setting::settingSetup, utils
 };
 
 void (*menu_loop_functions[NUM_ITEMS])() = {
-  Scanner::scannerLoop, Analyzer::analyzerLoop, Jammer::jammerLoop,
-  ProtoKill::blackoutLoop, BleJammer::blejammerLoop, Spoofer::spooferLoop,
-  SourApple::sourappleLoop, BleScan::blescanLoop, WifiScan::wifiscanLoop, Deauther::deautherLoop,
-  nullptr, Setting::settingLoop
+  BleJammer::blejammerLoop, ProtoKill::blackoutLoop, Jammer::jammerLoop,
+  Deauther::deautherLoop, SourApple::sourappleLoop, Spoofer::spooferLoop,
+  WifiScan::wifiscanLoop, BleScan::blescanLoop, Scanner::scannerLoop,
+  Analyzer::analyzerLoop, Setting::settingLoop, nullptr
 };
 
 int item_selected = 0;
@@ -47,7 +50,7 @@ unsigned long menuSelectTime = 0;
 unsigned long lastMarqueeUpdate = 0;
 bool showItemOnTopBar = false;
 const unsigned long DEBOUNCE_DELAY = 150; 
-const unsigned long POST_PRESS_DELAY = 200;
+const unsigned long POST_PRESS_DELAY = 40;
 const unsigned long TOP_BAR_TIMEOUT = 10000;
 
 void drawTopBar() {
@@ -204,7 +207,7 @@ void setup() {
   pinMode(BUTTON_DOWN_PIN, INPUT_PULLUP);
   pinMode(BTN_PIN_RIGHT, INPUT_PULLUP);
   pinMode(BTN_PIN_LEFT, INPUT_PULLUP);
-  showItemOnTopBar = false;
+  showItemOnTopBar = true;
   menuSelectTime = millis();
   lastMarqueeUpdate = menuSelectTime;
   drawMenu();
@@ -215,44 +218,30 @@ void loop() {
     const int icons_per_row = 3;
 
     if (readButton(BTN_PIN_LEFT)) {
-      if (menuListMode) {
-        item_selected = (item_selected - 1 + NUM_ITEMS) % NUM_ITEMS;
-      } else {
-        item_selected = max(0, item_selected - 1);
-      }
+      item_selected = (item_selected - 1 + NUM_ITEMS) % NUM_ITEMS;
       showItemOnTopBar = true;
       menuSelectTime = millis();
       lastMarqueeUpdate = menuSelectTime;
       drawMenu();
     }
     if (readButton(BTN_PIN_RIGHT)) {
-      if (menuListMode) {
-        item_selected = (item_selected + 1) % NUM_ITEMS;
-      } else {
-        item_selected = min(NUM_ITEMS - 1, item_selected + 1);
-      }
+      item_selected = (item_selected + 1) % NUM_ITEMS;
       showItemOnTopBar = true;
       menuSelectTime = millis();
       lastMarqueeUpdate = menuSelectTime;
       drawMenu();
     }
     if (readButton(BUTTON_UP_PIN)) {
-      if (menuListMode) {
-        item_selected = (item_selected - 1 + NUM_ITEMS) % NUM_ITEMS;
-      } else {
-        item_selected = max(0, item_selected - icons_per_row);
-      }
+      int step = menuListMode ? 1 : icons_per_row;
+      item_selected = (item_selected - step + NUM_ITEMS) % NUM_ITEMS;
       showItemOnTopBar = true;
       menuSelectTime = millis();
       lastMarqueeUpdate = menuSelectTime;
       drawMenu();
     }
     if (readButton(BUTTON_DOWN_PIN)) {
-      if (menuListMode) {
-        item_selected = (item_selected + 1) % NUM_ITEMS;
-      } else {
-        item_selected = min(NUM_ITEMS - 1, item_selected + icons_per_row);
-      }
+      int step = menuListMode ? 1 : icons_per_row;
+      item_selected = (item_selected + step) % NUM_ITEMS;
       showItemOnTopBar = true;
       menuSelectTime = millis();
       lastMarqueeUpdate = menuSelectTime;
@@ -260,24 +249,21 @@ void loop() {
     }
     if (readButton(BUTTON_SELECT_PIN)) {
       current_screen = 1;
-      for (int cycle = 0; cycle < 2; cycle++) { 
-        for (int i = 0; i < 3; i++) {
-          u8g2.clearBuffer();
-          u8g2.setFont(u8g2_font_6x10_tr);
-          u8g2.drawStr(30, 32, "DANG TAI");
-    
-          String dots = "";
-          for (int j = 0; j <= i; j++) {
-            dots += ".";
-            setNeoPixelColour("white");
-          }
-          setNeoPixelColour("0");
-          
-          u8g2.drawStr(80, 32, dots.c_str()); 
-    
-          u8g2.sendBuffer();
-          delay(200); 
+      for (int i = 0; i < 3; i++) {
+        u8g2.clearBuffer();
+        u8g2.setFont(u8g2_font_6x10_tr);
+        u8g2.drawStr(30, 32, "DANG TAI");
+
+        String dots = "";
+        for (int j = 0; j <= i; j++) {
+          dots += ".";
         }
+        setNeoPixelColour("white");
+        u8g2.drawStr(80, 32, dots.c_str());
+
+        u8g2.sendBuffer();
+        delay(100);
+        setNeoPixelColour("0");
       }
       menu_functions[item_selected]();
       
@@ -286,6 +272,7 @@ void loop() {
           menu_loop_functions[item_selected]();
         }
         if (readButton(BUTTON_SELECT_PIN)) {
+          stopWirelessSoft();
           current_screen = 0;
           break;
         }

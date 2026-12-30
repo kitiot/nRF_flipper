@@ -119,9 +119,7 @@ namespace Analyzer {
   void analyzerSetup() {
     Serial.begin(115200);
 
-    esp_bt_controller_deinit();
-    esp_wifi_stop();
-    esp_wifi_deinit();
+    stopWirelessSoft();
 
     SPI.begin(18, 19, 23, NRF_CSN_PIN_A);
     SPI.setDataMode(SPI_MODE0);
@@ -143,7 +141,7 @@ namespace Analyzer {
     static unsigned long lastDebounceTimeSelect = 0;
     const unsigned long debounceDelay = 200; 
 
-    ScanChannels();
+    // ScanChannels(); // Khong dung mang channel[], bo de tang toc lam tuoi bieu do pho
 
     if (digitalRead(BUTTON_SELECT_PIN) == LOW) {
       unsigned long currentMillis = millis();
@@ -389,10 +387,7 @@ namespace ProtoKill {
   void blackoutSetup() {
     Serial.begin(115200);
 
-    esp_bt_controller_deinit();
-    esp_wifi_stop();
-    esp_wifi_deinit();
-    esp_wifi_disconnect();
+    stopWirelessSoft();
 
     pinMode(BTN_PIN_LEFT, INPUT_PULLUP);
     pinMode(BTN_PIN_RIGHT, INPUT_PULLUP);
@@ -443,7 +438,7 @@ namespace Scanner {
   #define _NRF24_RF_SETUP 0x06
   #define _NRF24_RPD      0x09
 
-  #define EEPROM_ADDRESS_SENSOR_ARRAY 2
+  #define EEPROM_ADDRESS_SENSOR_ARRAY 16
 
   byte sensorArray[129];
 
@@ -570,28 +565,22 @@ namespace Scanner {
   }
 
   void loadPreviousGraph() {
-    EEPROM.begin(128);
     for (byte i = 0; i < 128; i++) {
       sensorArray[i] = EEPROM.read(EEPROM_ADDRESS_SENSOR_ARRAY + i);
     }
-    EEPROM.end();
   }
 
   void saveGraphToEEPROM() {
-    EEPROM.begin(128);
     for (byte i = 0; i < 128; i++) {
       EEPROM.write(EEPROM_ADDRESS_SENSOR_ARRAY + i, sensorArray[i]);
     }
     EEPROM.commit();
-    EEPROM.end();
   }
 
   void scannerSetup() {
     Serial.begin(115200);
 
-    esp_bt_controller_deinit();
-    esp_wifi_stop();
-    esp_wifi_deinit();
+    stopWirelessSoft();
 
     for (byte count = 0; count <= 128; count++) {
       sensorArray[count] = 0;
@@ -922,9 +911,7 @@ namespace Jammer {
   void jammerSetup() {
     Serial.begin(115200);
 
-    esp_bt_controller_deinit();
-    esp_wifi_stop();
-    esp_wifi_deinit();
+    stopWirelessSoft();
 
     pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
     pinMode(BTN_PIN_RIGHT, INPUT_PULLUP);

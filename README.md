@@ -125,33 +125,33 @@ Dùng khi cập nhật firmware qua thẻ nhớ (file `/firmware.bin` đặt ở
 ### Giao diện Menu chính (2 chế độ: `LUOI` & `LIST`)
 
 Bạn có thể chuyển đổi kiểu hiển thị trong **CAI DAT (Setting) → Kieu Menu** (tự động lưu EEPROM):
-- **Kiểu `LUOI` (Grid 3×2 — mặc định):** Hiển thị 12 biểu tượng theo lưới 3 cột × 2 hàng. Thanh trạng thái trên cùng hiển thị tên đầy đủ của mục đang chọn (tự chạy chữ marquee nếu dài; sau 10 giây không bấm nút sẽ quay lại hiển thị `nRF-KitIot` và `v0.1.1`).
+- **Kiểu `LUOI` (Grid 3×2 — mặc định):** Hiển thị 12 biểu tượng theo lưới 3 cột × 2 hàng, hỗ trợ xoay vòng 2 đầu khi di chuyển. Thanh trạng thái trên cùng hiển thị tên đầy đủ của mục đang chọn ngay khi mở máy (tự chạy chữ marquee nếu dài; sau 10 giây không bấm nút sẽ quay lại hiển thị `nRF-KitIot` và `v0.1.1`).
 - **Kiểu `LIST` (Danh sách):** Hiển thị 3 mục/trang kèm biểu tượng 16×16 và tên đầy đủ (tự chạy chữ ở mục đang chọn), điều hướng xoay vòng bằng `UP/DOWN` hoặc `LEFT/RIGHT`.
-- **OK (SELECT):** Mở chức năng đang chọn. Khi đang ở trong bất kỳ chức năng nào, nhấn **OK (SELECT)** để thoát về menu chính.
+- **OK (SELECT):** Mở chức năng đang chọn. Khi đang ở trong bất kỳ chức năng nào, nhấn **OK (SELECT)** để thoát về menu chính (tự động tắt các module radio, BLE và LED).
 
 ### Bảng 12 chức năng
 
 | # | Tên trên màn hình | Chức năng | Thao tác nút bên trong |
 | :-: | :--- | :--- | :--- |
-| 1 | **QUET SONG 2.4G (Scanner)** | Quét mức tín hiệu 64 điểm trên băng 2.4GHz, vẽ biểu đồ lịch sử (lưu EEPROM mỗi 5s) | `OK`: Thoát |
-| 2 | **PHAN TICH PHO (Analyzer)** | Phân tích phổ 128 kênh 2.4GHz dạng biểu đồ cột thời gian thực | `OK`: Thoát |
+| 1 | **PHA SONG BLE (BLE Jammer)** | Phá sóng BLE / Bluetooth / BT+BLE với 3 kiểu lịch phát (`PRO`, `STACK`, `BASIC`) và hiển thị trạng thái 3 Radio | Nhấn nhanh `UP`: Đổi Mode (`Deactive` → `BLE` → `Bluetooth` → `BT+BLE`); `DOWN` hoặc giữ `UP` (>=0.8s): Tắt nhanh; `LEFT/RIGHT`: Đổi kiểu (`PRO`/`STACK`/`BASIC`); `OK`: Thoát |
+| 2 | **PHA GIAO THUC (Proto Kill)** | Phá sóng 8 giao thức 2.4GHz bằng 3 module nRF24 lệch pha *(chi tiết bên dưới)* | `LEFT/RIGHT`: Đổi giao thức; `UP`: Bật/tắt (`-BAT-`/`-TAT-`); `OK`: Thoát |
 | 3 | **PHA SONG WLAN (WLAN Jammer)** | Phát nhiễu kênh Wi-Fi (1–14) tùy chỉnh `Channel`, `PA Level` (MIN/LOW/HIGH/MAX), `Data Rate` (250K/1M/2M) | `UP/DOWN`: Chọn dòng; `LEFT/RIGHT`: Đổi thông số / bật-tắt Jamming; `OK`: Thoát |
-| 4 | **PHA GIAO THUC (Proto Kill)** | Phá sóng 8 giao thức 2.4GHz bằng 3 module nRF24 lệch pha *(chi tiết bên dưới)* | `LEFT/RIGHT`: Đổi giao thức; `UP`: Bật/tắt (`-BAT-`/`-TAT-`); `OK`: Thoát |
-| 5 | **PHA SONG BLE (BLE Jammer)** | Phá sóng BLE / Bluetooth / BT+BLE với 3 kiểu lịch phát (`PRO`, `STACK`, `BASIC`) và hiển thị trạng thái 3 Radio | Nhấn nhanh `UP`: Đổi Mode (`Deactive` → `BLE` → `Bluetooth` → `BT+BLE`); Giữ `UP` (>=0.8s): Tắt nhanh; `LEFT/RIGHT`: Đổi kiểu (`PRO`/`STACK`/`BASIC`); `OK`: Thoát |
+| 4 | **NGAT KET NOI WIFI (Deauther)** | Quét mạng Wi-Fi (sắp xếp theo RSSI) và gửi gói Deauth 802.11 tới AP đã chọn (tự kiểm tra đổi kênh mỗi 15s) | Danh sách: `UP/DOWN` chọn mạng, `RIGHT` mở chi tiết. Chi tiết: `RIGHT` bắt đầu/dừng tấn công, `LEFT` dừng & quay lại danh sách; `OK`: Thoát |
+| 5 | **SPAM APPLE (Sour Apple)** | Gửi liên tục gói quảng bá BLE Apple (MAC ngẫu nhiên) | `OK`: Thoát |
 | 6 | **GIA LAP BLE (BLE Spoofer)** | Giả lập gói quảng bá BLE cho 21 thiết bị (17 Apple, 3 Samsung Galaxy Watch, 1 Google Smart Ctrl) với 5 `Adv Type` | `UP/DOWN`: Chọn dòng (`Device`/`Adv Type`/`Advertising`); `LEFT/RIGHT`: Đổi giá trị / bật-tắt; `OK`: Thoát |
-| 7 | **SPAM APPLE (Sour Apple)** | Gửi liên tục gói quảng bá BLE Apple (MAC ngẫu nhiên) | `OK`: Thoát |
-| 8 | **QUET BLE (BLE Scan)** | Quét thiết bị BLE xung quanh (5s), hỗ trợ chạy chữ tên dài | `UP/DOWN`: Cuộn danh sách; `RIGHT`: Xem chi tiết (Name, Addr, RSSI); `LEFT`: Quay lại; `OK`: Thoát |
-| 9 | **QUET WIFI (WiFi Scan)** | Quét mạng Wi-Fi 2.4GHz xung quanh, hỗ trợ chạy chữ SSID dài | `UP/DOWN`: Cuộn danh sách; `RIGHT`: Xem chi tiết (SSID, BSSID, RSSI, Channel); `LEFT`: Quay lại; `OK`: Thoát |
-| 10 | **NGAT KET NOI WIFI (Deauther)** | Quét mạng Wi-Fi (sắp xếp theo RSSI) và gửi gói Deauth 802.11 tới AP đã chọn (tự kiểm tra đổi kênh mỗi 15s) | Danh sách: `UP/DOWN` chọn mạng, `RIGHT` mở chi tiết. Chi tiết: `RIGHT` bắt đầu/dừng tấn công, `LEFT` dừng & quay lại danh sách; `OK`: Thoát |
-| 11 | **THONG TIN (About)** | Thông tin tác giả (`kitiot@gmail.com`, `GitHub/kitiot`, `tiktok/kitiot`) | `OK`: Thoát |
-| 12 | **CAI DAT (Setting)** | 4 tùy chọn: `NeoPixel` (BAT/TAT), `Do sang` (0–100%), `Kieu Menu` (LUOI/LIST), `Cap nhat Firmware` (SD) | `UP/DOWN`: Chọn mục; `RIGHT`: Thay đổi / Xác nhận; `OK`: Thoát |
+| 7 | **QUET WIFI (WiFi Scan)** | Quét mạng Wi-Fi 2.4GHz xung quanh, hỗ trợ chạy chữ SSID dài | `UP/DOWN`: Cuộn danh sách; `RIGHT`: Xem chi tiết (SSID, BSSID, RSSI, Channel); `LEFT`: Quét lại (ở danh sách) / Quay lại (ở chi tiết); `OK`: Thoát |
+| 8 | **QUET BLE (BLE Scan)** | Quét thiết bị BLE xung quanh (3s), hỗ trợ chạy chữ tên dài | `UP/DOWN`: Cuộn danh sách; `RIGHT`: Xem chi tiết (Name, Addr, RSSI); `LEFT`: Quét lại (ở danh sách) / Quay lại (ở chi tiết); `OK`: Thoát |
+| 9 | **QUET SONG 2.4G (Scanner)** | Quét mức tín hiệu 64 điểm trên băng 2.4GHz, vẽ biểu đồ lịch sử (lưu EEPROM mỗi 5s) | `OK`: Thoát |
+| 10 | **PHAN TICH PHO (Analyzer)** | Phân tích phổ 128 kênh 2.4GHz dạng biểu đồ cột thời gian thực | `OK`: Thoát |
+| 11 | **CAI DAT (Setting)** | 4 tùy chọn: `NeoPixel` (BAT/TAT), `Do sang` (0–100%), `Kieu Menu` (LUOI/LIST), `Cap nhat Firmware` (SD) | `UP/DOWN`: Chọn mục; `LEFT/RIGHT`: Giảm/tăng độ sáng hoặc đổi tùy chọn (`RIGHT` xác nhận Update SD); `OK`: Thoát |
+| 12 | **THONG TIN (About)** | Thông tin tác giả (`kitiot@gmail.com`, `GitHub/kitiot`, `tiktok/kitiot`) | `OK`: Thoát |
 
 ### Chi tiết chế độ nâng cao
 
 #### Các kiểu phát trong `PHA SONG BLE (BLE Jammer)`
-- **`PRO` (Split-Band Staggered):** 3 radio phát trên 3 kênh khác nhau lệch pha, xen kẽ cách nhau 55µs để không dẫm kênh nhau. Ở chế độ `BT+BLE`, Radio 1 + 2 quét 40 kênh Bluetooth lệch nửa băng tần, Radio 3 chuyên quét 3 kênh quảng cáo BLE (`2, 26, 80`).
-- **`STACK` (Sequential Stack):** 3 radio nối đuôi nhau bắn cùng một kênh cách nhau 55µs (Radio 1 → 2 → 3) để tăng mật độ năng lượng trên kênh mục tiêu.
-- **`BASIC` (Original):** Cả 3 radio cùng nhảy ngẫu nhiên trên một kênh (21 kênh Bluetooth gốc / 3 kênh BLE).
+- **`PRO` (Split-Band Staggered):** Ở chế độ `BLE`, 3 radio được ghim cố định liên tục lên đúng 3 kênh quảng cáo BLE (`2, 26, 80`). Ở chế độ `Bluetooth` / `BT+BLE`, 3 radio phát lệch pha xen kẽ cách nhau 85µs để không dẫm kênh nhau (khi `BT+BLE`, Radio 1 + 2 quét 40 kênh Bluetooth lệch nửa băng tần, Radio 3 chuyên quét BLE).
+- **`STACK` (Sequential Stack):** 3 radio nối đuôi nhau bắn cùng một kênh cách nhau 85µs (Radio 1 → 2 → 3) để tăng mật độ năng lượng trên kênh mục tiêu.
+- **`BASIC` (Original):** Cả 3 radio cùng nhảy ngẫu nhiên trên một kênh (21 kênh Bluetooth gốc / 3 kênh BLE), có nhịp chờ khóa PLL 180µs.
 
 #### 8 giao thức trong `PHA GIAO THUC (Proto Kill)`
 `WiFi` (13 kênh 2412–2472) · `Video TX` (3 kênh 2470–2480) · `RC` (4 kênh 2401–2407) · `BLE` (3 kênh 2402/26/80) · `Bluetooth` (40 kênh 2402–2480) · `USB Wireless` (3 kênh 2440–2460) · `Zigbee` (16 kênh 2405–2480) · `NRF24` (3 kênh 2476–2479).

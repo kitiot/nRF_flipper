@@ -10,18 +10,22 @@ extern Adafruit_NeoPixel pixels;
 
 void neopixelSetup() {
   EEPROM.begin(512); 
-  neoPixelActive = EEPROM.read(0);
+  neoPixelActive = (EEPROM.read(EEPROM_ADDRESS_NEOPIXEL) == 1);
   
- if (neoPixelActive) {
   pixels.begin();
   pixels.clear();
-  //pixels.show();
-  }
+  pixels.show();
 }
 
 void neopixelLoop();
 
 void setNeoPixelColour(const std::string& colour) {
+  if (!neoPixelActive) {
+    pixels.setPixelColor(0, 0);
+    pixels.show();
+    return;
+  }
+
   uint32_t colorValue = 0; 
 
   if (colour == "red") {

@@ -38,6 +38,7 @@ namespace BleJammer {
   uint8_t radioTurn = 0;
   uint8_t stackChannel = 2;
   bool stackAllBleTurn = false;
+  bool bleFixedApplied = false;
   unsigned long lastSchedBtnTime = 0;
 
   bool radioAStarted = false;
@@ -80,6 +81,7 @@ namespace BleJammer {
     radioBStarted = configureRadio(RadioB, bluetooth_channels[btIndexB]);
     radioCStarted = configureRadio(RadioC, ble_channels[bleIndexC]);
     radiosActive  = (radioAStarted || radioBStarted || radioCStarted);
+    bleFixedApplied = false;
   }
 
   void stopAllRadios() {
@@ -168,7 +170,7 @@ namespace BleJammer {
     u8g2.sendBuffer();
   }
 
-  // PRO: 3 radios on 3 distinct channels, staggered by 55us
+  // PRO: 3 radios on 3 distinct channels, staggered by 85us
   inline void stepProSplit(const uint8_t* chs, size_t count) {
     switch (radioTurn) {
       case 0:
@@ -185,10 +187,25 @@ namespace BleJammer {
         break;
     }
     radioTurn = (radioTurn + 1) % 3;
-    delayMicroseconds(55);
+    delayMicroseconds(85);
   }
 
-  // PRO (BT+BLE): RadioA+B sweep BT half-band apart, RadioC sweeps BLE (staggered 55us)
+  // PRO (BLE): lock all 3 radios continuously onto the 3 BLE advertising channels (2, 26, 80)
+  inline void stepProBleFixed() {
+    if (radioAStarted && radioBStarted && radioCStarted) {
+      if (!bleFixedApplied) {
+        RadioA.setChannel(ble_channels[0]);
+        RadioB.setChannel(ble_channels[1]);
+        RadioC.setChannel(ble_channels[2]);
+        bleFixedApplied = true;
+      }
+      delayMicroseconds(200);
+    } else {
+      stepProSplit(ble_channels, NUM_BLE_CHANNELS);
+    }
+  }
+
+  // PRO (BT+BLE): RadioA+B sweep BT half-band apart, RadioC sweeps BLE (staggered 85us)
   inline void stepProAll() {
     switch (radioTurn) {
       case 0:
@@ -210,10 +227,10 @@ namespace BleJammer {
         break;
     }
     radioTurn = (radioTurn + 1) % 3;
-    delayMicroseconds(55);
+    delayMicroseconds(85);
   }
 
-  // STACK: 3 radios sequentially follow the same channel, staggered 55us apart (A -> B -> C)
+  // STACK: 3 radios sequentially follow the same channel, staggered 85us apart (A -> B -> C)
   inline void stepStackStagger(const uint8_t* chs, size_t count) {
     switch (radioTurn) {
       case 0:
@@ -229,7 +246,7 @@ namespace BleJammer {
         break;
     }
     radioTurn = (radioTurn + 1) % 3;
-    delayMicroseconds(55);
+    delayMicroseconds(85);
   }
 
   // STACK (BT+BLE): alternate BT and BLE channels cleanly every full A->B->C cycle
@@ -254,15 +271,16 @@ namespace BleJammer {
         break;
     }
     radioTurn = (radioTurn + 1) % 3;
-    delayMicroseconds(55);
+    delayMicroseconds(85);
   }
 
-  // BASIC: original random single-channel behavior across all radios
+  // BASIC: original random single-channel behavior across all radios (with PLL lock delay)
   inline void stepBasic(const uint8_t* chs, size_t count) {
     uint8_t ch = chs[random(0, count)];
     if (radioAStarted) RadioA.setChannel(ch);
     if (radioBStarted) RadioB.setChannel(ch);
     if (radioCStarted) RadioC.setChannel(ch);
+    delayMicroseconds(180);
   }
 
   void applyModeChange() {
@@ -294,6 +312,7 @@ namespace BleJammer {
       if (!longPressHandled) {
         currentMode = static_cast<OperationMode>((currentMode + 1) % 4);
         radioTurn = 0;
+        bleFixedApplied = false;
         applyModeChange();
       }
     }
@@ -303,12 +322,22 @@ namespace BleJammer {
         lastSchedBtnTime = currentTime;
         currentSched = static_cast<ScheduleType>((currentSched + 1) % 3);
         radioTurn = 0;
+        bleFixedApplied = false;
         updateOLED();
       } else if (digitalRead(BTN_PIN_LEFT) == LOW) {
         lastSchedBtnTime = currentTime;
         currentSched = static_cast<ScheduleType>((currentSched + 2) % 3);
         radioTurn = 0;
+        bleFixedApplied = false;
         updateOLED();
+      } else if (digitalRead(BUTTON_DOWN_PIN) == LOW) {
+        lastSchedBtnTime = currentTime;
+        if (currentMode != DEACTIVE_MODE) {
+          currentMode = DEACTIVE_MODE;
+          radioTurn = 0;
+          bleFixedApplied = false;
+          applyModeChange();
+        }
       }
     }
   }
@@ -316,12 +345,10 @@ namespace BleJammer {
   void blejammerSetup() {
     Serial.begin(115200);
 
-    esp_bt_controller_deinit();
-    esp_wifi_stop();
-    esp_wifi_deinit();
-    esp_wifi_disconnect();
+    stopWirelessSoft();
 
     pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
+    pinMode(BUTTON_DOWN_PIN, INPUT_PULLUP);
     pinMode(BTN_PIN_LEFT, INPUT_PULLUP);
     pinMode(BTN_PIN_RIGHT, INPUT_PULLUP);
 
@@ -330,6 +357,7 @@ namespace BleJammer {
     longPressHandled = false;
     radioTurn = 0;
     stackAllBleTurn = false;
+    bleFixedApplied = false;
     btIndexA = 0;
     btIndexB = NUM_BT_CHANNELS / 3;
     btIndexC = (2 * NUM_BT_CHANNELS) / 3;
@@ -351,7 +379,7 @@ namespace BleJammer {
 
     if (currentSched == SCHED_PRO) {
       switch (currentMode) {
-        case BLE_MODULE:       stepProSplit(ble_channels, NUM_BLE_CHANNELS); break;
+        case BLE_MODULE:       stepProBleFixed(); break;
         case Bluetooth_MODULE: stepProSplit(bluetooth_channels, NUM_BT_CHANNELS); break;
         case ALL_MODULE:       stepProAll(); break;
         default: break;
@@ -388,7 +416,7 @@ int selectedIndex = 0;
 int displayStartIndex = 0;
 bool showDetails = false;
 unsigned long scanStartTime = 0;
-const unsigned long scanDuration = 5000;
+const unsigned long scanDuration = 3000;
 bool scanComplete = false;
 
 unsigned long lastDebounce = 0;
@@ -398,53 +426,43 @@ unsigned long itemSelectTime = 0;
 void blescanSetup() {
   Serial.begin(115200);
   u8g2.setFont(u8g2_font_6x10_tr);
-  
-  BLEDevice::init("");
-  scan = BLEDevice::getScan();
-  scan->setActiveScan(true);
-  
+
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_OFF);
+
+  selectedIndex = 0;
+  displayStartIndex = 0;
+  showDetails = false;
+  scanComplete = false;
+
   pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
   pinMode(BUTTON_DOWN_PIN, INPUT_PULLUP);
   pinMode(BTN_PIN_RIGHT, INPUT_PULLUP);
   pinMode(BTN_PIN_LEFT, INPUT_PULLUP);
 
-  
-  for (int cycle = 0; cycle < 3; cycle++) { 
-    for (int i = 0; i < 3; i++) {
-      u8g2.clearBuffer();
-      u8g2.setFont(u8g2_font_6x10_tr);
-      u8g2.drawStr(0, 10, "Dang quet BLE");
+  u8g2.clearBuffer();
+  u8g2.drawStr(0, 15, "Dang quet BLE...");
+  u8g2.sendBuffer();
+  setNeoPixelColour("white");
 
-      String dots = "";
-      for (int j = 0; j <= i; j++) {
-        dots += ".";
-        setNeoPixelColour("white");
-      }
-      setNeoPixelColour("0");
-      
-      u8g2.drawStr(80, 10, dots.c_str()); 
-
-      u8g2.sendBuffer();
-      delay(300); 
-    }
+  if (!BLEDevice::getInitialized()) {
+    BLEDevice::init("");
   }
+  BLEDevice::getAdvertising()->stop();
+  scan = BLEDevice::getScan();
+  scan->clearResults();
+  scan->setActiveScan(true);
 
   scanStartTime = millis();
+  results = scan->start(scanDuration / 1000, false);
+  scan->stop();
+  setNeoPixelColour("0");
+  scanComplete = true;
   itemSelectTime = millis();
-  scan->start(scanDuration / 1000, false);
 }
 
 void blescanLoop() {
   unsigned long currentMillis = millis();
-  if (currentMillis - scanStartTime >= scanDuration && !scanComplete) {
-    scanComplete = true;
-    results = scan->getResults();
-    scan->stop();
-    itemSelectTime = millis();
-    u8g2.clearBuffer();
-    u8g2.drawStr(0, 10, "Quet thanh cong.");
-    u8g2.sendBuffer();
-  }
 
   if (currentMillis - lastDebounce > debounce_Delay) {
     if (digitalRead(BUTTON_UP_PIN) == LOW) {
@@ -466,9 +484,15 @@ void blescanLoop() {
       }
       lastDebounce = currentMillis;
     } else if (digitalRead(BTN_PIN_RIGHT) == LOW) {
-      showDetails = true;
-      itemSelectTime = currentMillis;
+      if (scanComplete && results.getCount() > 0) {
+        showDetails = true;
+        itemSelectTime = currentMillis;
+      }
       lastDebounce = currentMillis;
+    } else if (!showDetails && digitalRead(BTN_PIN_LEFT) == LOW) {
+      lastDebounce = currentMillis;
+      blescanSetup();
+      return;
     }
   }
 
@@ -478,23 +502,27 @@ void blescanLoop() {
     u8g2.drawStr(0, 10, "Thiet bi BLE:");
 
     int deviceCount = results.getCount();
-    for (int i = 0; i < 5; i++) {
-      int deviceIndex = i + displayStartIndex;
-      if (deviceIndex >= deviceCount) break;
-      BLEAdvertisedDevice device = results.getDevice(deviceIndex);
-      String deviceName = device.getName().c_str();
-      u8g2.setFont(u8g2_font_6x10_tr);
-      if (deviceName.length() == 0) {
-        deviceName = "No Name";
+    if (deviceCount == 0) {
+      u8g2.drawStr(0, 30, "Khong tim thay BLE.");
+    } else {
+      for (int i = 0; i < 5; i++) {
+        int deviceIndex = i + displayStartIndex;
+        if (deviceIndex >= deviceCount) break;
+        BLEAdvertisedDevice device = results.getDevice(deviceIndex);
+        String deviceName = device.getName().c_str();
+        u8g2.setFont(u8g2_font_6x10_tr);
+        if (deviceName.length() == 0) {
+          deviceName = "No Name";
+        }
+        String rssiStr = " | RSSI " + String(device.getRSSI());
+        if (deviceIndex == selectedIndex) {
+          u8g2.drawStr(0, 23 + i * 10, ">");
+          drawMarqueeStr(10, 23 + i * 10, 40, 10, deviceName.c_str(), itemSelectTime);
+        } else {
+          u8g2.drawStr(10, 23 + i * 10, deviceName.substring(0, 7).c_str());
+        }
+        u8g2.drawStr(50, 23 + i * 10, rssiStr.c_str());
       }
-      String rssiStr = " | RSSI " + String(device.getRSSI());
-      if (deviceIndex == selectedIndex) {
-        u8g2.drawStr(0, 23 + i * 10, ">");
-        drawMarqueeStr(10, 23 + i * 10, 40, 10, deviceName.c_str(), itemSelectTime);
-      } else {
-        u8g2.drawStr(10, 23 + i * 10, deviceName.substring(0, 7).c_str());
-      }
-      u8g2.drawStr(50, 23 + i * 10, rssiStr.c_str());
     }
     u8g2.sendBuffer();
   }
@@ -514,7 +542,7 @@ void blescanLoop() {
     drawMarqueeStr(0, 50, 128, 8, "Nhan phim TRAI de tro ve", itemSelectTime);
     u8g2.sendBuffer();
 
-    if (digitalRead(BTN_PIN_LEFT) == LOW) {
+    if (digitalRead(BTN_PIN_LEFT) == LOW && (currentMillis - lastDebounce > debounce_Delay)) {
       showDetails = false;
       itemSelectTime = currentMillis;
       lastDebounce = currentMillis;
@@ -531,7 +559,7 @@ std::string device_uuid = "00003082-0000-1000-9000-00805f9b34fb";
 BLEAdvertising *Advertising;
 uint8_t packet[17];
 
-#define MAX_LINES 8
+#define MAX_LINES 5
 String lines[MAX_LINES];
 int currentLine = 0;
 int lineNumber = 1;
@@ -606,13 +634,18 @@ void sourappleSetup() {
   
   u8g2.setFont(u8g2_font_profont11_tf); 
 
-  BLEDevice::init("");
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_OFF);
+
+  if (!BLEDevice::getInitialized()) {
+    BLEDevice::init("");
+  }
   esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, ESP_PWR_LVL_P9); 
   esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P9); 
   esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_SCAN , ESP_PWR_LVL_P9);
 
-  BLEServer *pServer = BLEDevice::createServer();
-  Advertising = pServer->getAdvertising();
+  Advertising = BLEDevice::getAdvertising();
+  Advertising->stop();
 
   esp_bd_addr_t null_addr = {0xFE, 0xED, 0xC0, 0xFF, 0xEE, 0x69};
   Advertising->setDeviceAddress(null_addr, BLE_ADDR_TYPE_RANDOM);
@@ -937,6 +970,9 @@ namespace Spoofer {
 
   void spooferSetup() {
     Serial.begin(115200);
+
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_OFF);
     
     randomSeed(analogRead(0));
     pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
@@ -944,10 +980,13 @@ namespace Spoofer {
     pinMode(BTN_PIN_RIGHT, INPUT_PULLUP);
     pinMode(BTN_PIN_LEFT, INPUT_PULLUP);
 
-    BLEDevice::init("nRF-BOX");
+    isAdvertising = false;
+    if (!BLEDevice::getInitialized()) {
+      BLEDevice::init("nRF-BOX");
+    }
     esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P9); // +9dBm
-    BLEServer *pServer = BLEDevice::createServer();
-    pAdvertising = pServer->getAdvertising();
+    pAdvertising = BLEDevice::getAdvertising();
+    pAdvertising->stop();
     esp_bd_addr_t null_addr = {0xFE, 0xED, 0xC0, 0xFF, 0xEE, 0x69};
     pAdvertising->setDeviceAddress(null_addr, BLE_ADDR_TYPE_RANDOM);
 

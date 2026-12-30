@@ -43,6 +43,7 @@ extern RF24 RadioC;
 void configureNrf(RF24 &radio);
 
 void setRadiosNeutralState();
+void stopWirelessSoft();
 
 void setupRadioA();
 void setupRadioB();

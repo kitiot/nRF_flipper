@@ -12,23 +12,38 @@ RF24 RadioB(NRF_CE_PIN_B, NRF_CSN_PIN_B);
 RF24 RadioC(NRF_CE_PIN_C, NRF_CSN_PIN_C);
 
 void setRadiosNeutralState() {
+  RadioA.stopConstCarrier();
   RadioA.stopListening();
   RadioA.setAutoAck(false);
   RadioA.setRetries(0, 0);
-  RadioA.powerDown(); 
-  digitalWrite(NRF_CE_PIN_A, LOW); 
+  RadioA.powerDown();
+  digitalWrite(NRF_CE_PIN_A, LOW);
 
+  RadioB.stopConstCarrier();
   RadioB.stopListening();
   RadioB.setAutoAck(false);
   RadioB.setRetries(0, 0);
-  RadioB.powerDown(); 
-  digitalWrite(NRF_CE_PIN_B, LOW); 
+  RadioB.powerDown();
+  digitalWrite(NRF_CE_PIN_B, LOW);
 
+  RadioC.stopConstCarrier();
   RadioC.stopListening();
   RadioC.setAutoAck(false);
   RadioC.setRetries(0, 0);
-  RadioC.powerDown(); 
-  digitalWrite(NRF_CE_PIN_C, LOW); 
+  RadioC.powerDown();
+  digitalWrite(NRF_CE_PIN_C, LOW);
+
+  setNeoPixelColour("0");
+}
+
+void stopWirelessSoft() {
+  if (BLEDevice::getInitialized()) {
+    BLEDevice::getAdvertising()->stop();
+    BLEDevice::getScan()->stop();
+  }
+  WiFi.scanDelete();
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_OFF);
 }
 
 void configureNrf(RF24 &radio) {
@@ -142,6 +157,7 @@ unsigned long optionSelectTime = 0;
 bool buttonUpPressed = false;
 bool buttonDownPressed = false;
 bool buttonSelectPressed = false;
+bool buttonLeftPressed = false;
 
 void updateFirmware() {
   u8g2.clearBuffer();
@@ -200,18 +216,21 @@ void updateFirmware() {
   firmware.close();
 }
 
-void toggleOption(int option) {
+void toggleOption(int option, int dir = 1) {
   if (option == 0) { 
     neoPixelActive = !neoPixelActive;
-    EEPROM.write(EEPROM_ADDRESS_NEOPIXEL, neoPixelActive);
+    EEPROM.write(EEPROM_ADDRESS_NEOPIXEL, neoPixelActive ? 1 : 0);
     EEPROM.commit();
+    if (!neoPixelActive) setNeoPixelColour("0");
     Serial.print("NeoPixel hien tai ");
     Serial.println(neoPixelActive ? "BAT" : "TAT");
 
   } else if (option == 1) { 
-    uint8_t brightnessPercent = map(oledBrightness, 0, 255, 0, 100); 
-    brightnessPercent += 10; 
+    int brightnessPercent = map(oledBrightness, 0, 255, 0, 100); 
+    brightnessPercent = ((brightnessPercent + 5) / 10) * 10;
+    brightnessPercent += dir * 10; 
     if (brightnessPercent > 100) brightnessPercent = 0; 
+    if (brightnessPercent < 0) brightnessPercent = 100; 
     oledBrightness = map(brightnessPercent, 0, 100, 0, 255); 
 
     u8g2.setContrast(oledBrightness); 
@@ -259,10 +278,21 @@ void handleButtons() {
   if (!digitalRead(BTN_PIN_RIGHT)) {
     if (!buttonSelectPressed) {
       buttonSelectPressed = true;
-      toggleOption(currentOption);
+      toggleOption(currentOption, +1);
     }
   } else {
     buttonSelectPressed = false;
+  }
+
+  if (!digitalRead(BTN_PIN_LEFT)) {
+    if (!buttonLeftPressed) {
+      buttonLeftPressed = true;
+      if (currentOption < 3) {
+        toggleOption(currentOption, -1);
+      }
+    }
+  } else {
+    buttonLeftPressed = false;
   }
 }
 
@@ -321,7 +351,7 @@ void settingSetup() {
 
   EEPROM.begin(512);
 
-  neoPixelActive = EEPROM.read(EEPROM_ADDRESS_NEOPIXEL);
+  neoPixelActive = (EEPROM.read(EEPROM_ADDRESS_NEOPIXEL) == 1);
   oledBrightness = EEPROM.read(EEPROM_ADDRESS_BRIGHTNESS);
   menuListMode = (EEPROM.read(EEPROM_ADDRESS_MENU_STYLE) == 1);
   
@@ -331,6 +361,7 @@ void settingSetup() {
   pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
   pinMode(BUTTON_DOWN_PIN, INPUT_PULLUP);
   pinMode(BTN_PIN_RIGHT, INPUT_PULLUP);
+  pinMode(BTN_PIN_LEFT, INPUT_PULLUP);
   optionSelectTime = millis();
 }
 
